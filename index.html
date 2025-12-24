@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Full Screen Satellite Tracker</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* 1. RESET the body so there are no white borders */
+        body, html {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            overflow: hidden; /* Prevents scrollbars */
+            background-color: #111;
+        }
+
+        /* 2. THE MAP: Fixed to cover the entire background */
+        #map {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Sits behind everything */
+            display: none; /* Hidden until we find you */
+        }
+
+        /* 3. THE CONTROL PANEL: Floats ON TOP of the map */
+        .control-panel {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%); /* Centers the box horizontally */
+            z-index: 1000; /* Keeps it on top of the map */
+            
+            background: rgba(0, 0, 0, 0.8); /* Semi-transparent black */
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            min-width: 300px;
+            backdrop-filter: blur(5px); /* Makes background slightly blurry like glass */
+            border: 1px solid #444;
+        }
+
+        h2 { margin: 0 0 10px 0; font-size: 1.5rem; }
+        p { margin: 0; color: #ccc; }
+
+        .coords-box {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #555;
+            font-size: 0.9rem;
+        }
+        
+        .highlight { color: #4facfe; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="control-panel">
+        <h2>🛰️ Satellite Link</h2>
+        <p id="status">Scanning for signal...</p>
+        
+        <div class="coords-box" id="coords-display" style="display:none;">
+            Lat: <span id="lat" class="highlight"></span> <br>
+            Long: <span id="long" class="highlight"></span>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        const statusText = document.getElementById('status');
+        const mapElement = document.getElementById('map');
+        const coordsDisplay = document.getElementById('coords-display');
+
+        if (!navigator.geolocation) {
+            statusText.textContent = "Browser doesn't support geolocation.";
+        } else {
+            navigator.geolocation.getCurrentPosition(success, error, {enableHighAccuracy: true});
+        }
+
+        function success(position) {
+            const lat = position.coords.latitude;
+            const long = position.coords.longitude;
+
+            // Update Text
+            statusText.textContent = "Target Acquired";
+            document.getElementById('lat').textContent = lat.toFixed(5);
+            document.getElementById('long').textContent = long.toFixed(5);
+            coordsDisplay.style.display = "block";
+            
+            // Show Map
+            mapElement.style.display = "block";
+
+            // --- DRAW THE MAP ---
+            // 1. Initialize Map
+            const map = L.map('map', {
+                zoomControl: false // I hid the +/- buttons for a cleaner look
+            }).setView([lat, long], 18);
+
+            // 2. Add Satellite Tiles
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri'
+            }).addTo(map);
+
+            // 3. Add Red Marker
+            var redIcon = new L.Icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            L.marker([lat, long], {icon: redIcon}).addTo(map)
+                .bindPopup("<b>LOCATION CONFIRMED</b>")
+                .openPopup();
+        }
+
+        function error() {
+            statusText.textContent = "Signal Lost. Please allow location access.";
+            statusText.style.color = "#ff4444";
+        }
+    </script>
+
+</body>
+</html>
